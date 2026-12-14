@@ -13,7 +13,8 @@ number happens to be.
 ## Setup
 
 ```bash
-python -m venv venv && source venv/bin/activate
+python -m venv venv
+source venv/bin/activate
 pip install -r requirements-dev.txt
 pytest                       # 113 tests, CPU-only, no GPU required
 ruff check . --exclude venv
@@ -83,25 +84,13 @@ are listed in `CLAUDE.md` too; this is the short version.
 
 ## Changing a published finding
 
-If new evidence contradicts something the README claims, **correct the record;
-do not quietly revert.** Add a row to the retraction table in `README.md`
-stating the defect, its consequence, and the fix. The table is the most
-load-bearing part of this repository — it is the reason the remaining numbers
-are worth reading.
-
----
+When evidence changes a published finding, update the README, link the new run and add the defect, consequence and fix to the [measurement history](docs/measurement-history.md).
 
 ## Pull requests
 
 - `pytest` and `ruff check` pass. CI runs both.
-- New behaviour has a test. Line coverage is **64.5%**, and CI fails below a 60% floor.
+- Test new behaviour. CI measures CPU coverage for `analysis`, `research`, `eval` and `models`, with a 60% floor. Raise the gate as coverage improves.
 
-  That number is lower than it looks. The suite is CPU-only by design, so modules
-  that only execute against a real GPU sit well under it — `models/loader.py`
-  (28%), `models/env.py` (29%), `eval/perplexity.py` (21%). The pure-logic
-  modules that carry the findings are covered far better: `analysis/statistics.py`
-  93%, `research/predictor.py` 94%, `research/sensitivity.py` 85%,
-  `models/configs.py` 100%. Raise the gate when you add coverage; never lower it.
 - Commit messages follow `type: description` (`feat`, `fix`, `refactor`, `docs`,
   `test`, `chore`, `perf`, `ci`).
 - If the change affects a number, include the regenerated `results/` artifact and

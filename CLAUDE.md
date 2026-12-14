@@ -1,19 +1,13 @@
 # ModelScope - CLAUDE.md
 
 ## What This Project Is
-Two halves:
-1. Corrected inference benchmark: Llama-3.2-3B and Gemma-2-2B across 4
-   quantization configs each (8 variants), with confidence intervals on every
-   number and Holm-corrected significance tests.
-2. Research contribution: predicting per-layer quantization error from FP16
-   weight statistics alone, validated leave-one-model-family-out.
+ModelScope benchmarks Qwen3-8B streaming with vLLM on a Cloud Run L4 and offline Llama 3.2 3B generation on a Colab T4. See [published experiments](README.md#results).
 
-The research half is the point. The benchmark half exists to be correct, not to
-be the contribution.
+The [research pipeline](docs/research-workflow.md) also supports Gemma and cross-family sensitivity analysis. Treat the full sweep and predictor results as pending.
 
 ## Runtime Environment
-Google Colab T4 GPU (16GB VRAM). CUDA only.
-Code is written in VSCode, executed on Colab via GitHub.
+
+CPU for tests and rebuilding reports. Use CUDA for GPU benchmarks and follow [the reproduction guide](docs/benchmark-reproduction.md) for hardware-specific setup.
 
 ## Tech Stack
 - transformers + bitsandbytes: model loading + quantization
@@ -21,13 +15,13 @@ Code is written in VSCode, executed on Colab via GitHub.
 - accelerate: device mapping
 - fastapi + uvicorn: inference serving layer
 - prometheus-client: metrics endpoint
-- sentence-transformers: BERTScore relevance eval
+- vLLM + httpx: Qwen streaming and request timing
 - datasets: MMLU loading from HuggingFace (cais/mmlu)
 - rouge-score: consistency measurement
 - matplotlib + pandas: plotting + analysis
 - tqdm: progress bars everywhere
 
-## Models
+## Offline models
 - meta-llama/Llama-3.2-3B-Instruct
 - google/gemma-2-2b-it
 Both loaded via models/loader.py (validated memory measurement), never
@@ -50,7 +44,7 @@ Do NOT measure with max_memory_allocated() deltas alone. That pattern reported
 24 MB for a 2B FP16 model in an earlier version, and a published finding was
 built on the bad number.
 
-## Benchmark Settings
+## Offline benchmark settings
 - Batch sizes: [1, 4, 16, 32]
 - Runs per measurement: 5 (report p50 and p95)
 - Max new tokens per run: 100
@@ -81,7 +75,7 @@ Results CSVs are COMMITTED. A reviewer must inspect any number without a GPU.
 - Always unload_model() between variants
 - Write CSV incrementally after each variant (Colab disconnects)
 - Never mock or hardcode benchmark numbers
-- Never use asyncio for inference (not thread-safe with bitsandbytes)
+- Keep bitsandbytes inference synchronous (not thread-safe with bitsandbytes)
 - All paths via analysis/paths.py; never hardcode /content/...
 - Use tqdm on every loop that runs inference
 
@@ -99,4 +93,4 @@ Results CSVs are COMMITTED. A reviewer must inspect any number without a GPU.
 - NEVER add a results column that no module produces (recommend.py read a
   phantom relevance_score and raised on real data).
 - Correct the record rather than quietly reverting: retracted findings are
-  documented in the README table.
+  documented in [the measurement history](docs/measurement-history.md).

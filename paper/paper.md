@@ -2,31 +2,11 @@
 
 **Anuvik Thota**
 
-*Draft — workshop format. Numbers marked `[TBD]` are produced by the pipeline in this
-repository and filled in from `results/` after the full run; see §7 for the exact
-commands. No number appears in this paper that was not emitted by a committed script.*
-
----
+**Research proposal · results pending** | [Completed GPU experiments](../README.md#results) · [Correction history](../docs/measurement-history.md)
 
 ## Abstract
 
-Post-training quantization is the default way to fit language models onto commodity
-accelerators, but the choice of format is made empirically: practitioners run a
-benchmark sweep per model. We ask whether the damage quantization does is instead
-*predictable* from properties of the weights alone. Working with two small instruction
-models (Llama-3.2-3B, Gemma-2-2B) across four bitsandbytes configurations, we (i) report
-a corrected benchmark with confidence intervals on every quantity, and (ii) test a
-mechanistic hypothesis: because bitsandbytes shares one absmax scale across each 64-weight
-block, layers whose weights are heavy-tailed should suffer disproportionate reconstruction
-error, and NF4's normal-quantile levels should help more precisely where tails are heavier.
-The first prediction survives; the second is rejected with its sign reversed.
-
-We find the block-level dynamic range predicts per-layer reconstruction error with held-out
-R² = `[TBD]` under leave-one-model-family-out validation, using features computable from an
-FP16 checkpoint in seconds with no GPU and no evaluation data. We also report a
-methodological negative result: linear models transfer across model families while
-gradient-boosted trees do not, because tree splits cannot extrapolate to a new family's
-feature range.
+Can the distribution of a model’s weights tell us which layers will lose the most precision during quantization? We propose to measure reconstruction error for Llama 3.2 3B and Gemma 2 2B, then test whether a predictor trained on one family transfers to the other. We will compare each predictor against a mean baseline. The cross-family results and the broader quality evaluation remain open.
 
 Separately, we document that a widely-reproduced benchmarking pattern — free-text
 generation with first-character answer parsing — produces below-chance MMLU scores that are
@@ -47,19 +27,7 @@ This paper takes the mechanistic route for a question practitioners face constan
 answer by brute force: **which layers will quantization hurt, and can we know before
 running an eval?**
 
-Our contributions:
-
-1. **A mechanistic predictor of layer sensitivity.** Block-level dynamic range — a
-   statistic computable from FP16 weights in seconds — predicts per-layer quantization
-   reconstruction error across model families (§4).
-2. **A conditional refinement of the NF4 recommendation.** NF4's advantage over FP4 is not
-   uniform; it scales with tail-heaviness (r = `[TBD]`), which both explains when the QLoRA
-   result applies and predicts when it will not (§4.2).
-3. **A corrected benchmark with honest uncertainty.** Every accuracy claim carries a
-   confidence interval and a Holm-Bonferroni-corrected significance test; we report the
-   minimum detectable effect so unpowered comparisons are visible as such (§3).
-4. **A benchmarking-methodology warning.** We document a parser failure mode that produces
-   below-chance accuracy readable as a finding, and propose a cheap gate against it (§5).
+The study examines three questions. How well does block-level dynamic range predict reconstruction error? Does the difference between NF4 and FP4 depend on the weight distribution? How much evidence would we need to distinguish downstream accuracy differences?
 
 ## 2. Background and related work
 
@@ -115,16 +83,7 @@ effects.
 The [verified Colab T4 baseline](../results/t4-llama-baseline/REPORT.md) covers Llama
 3.2 3B FP16 and NF4. The full cross-family quality and performance table remains pending.
 
-| Variant | Weight MB | tok/s (b=1) | TTFT p50 (ms) | ITL p50 (ms) | MMLU [95% CI] | ECE | PPL |
-|---|---|---|---|---|---|---|---|
-| llama_fp16 | | | | | | | |
-| llama_int8 | | | | | | | |
-| llama_fp4 | | | | | | | |
-| llama_nf4 | | | | | | | |
-| gemma_fp16 | | | | | | | |
-| gemma_int8 | | | | | | | |
-| gemma_fp4 | | | | | | | |
-| gemma_nf4 | | | | | | | |
+The [research workflow](../docs/research-workflow.md) describes how to collect the remaining measurements.
 
 ### 3.3 Measurement notes
 
@@ -154,16 +113,9 @@ effective grid for the other 63. This yields a directional prediction:
 > **H1.** Per-layer reconstruction error increases with the layer's block-level dynamic
 > range (mean per-block max/mean |w|).
 
-> **H2.** NF4's advantage over FP4 increases with tail-heaviness, because uniform FP4
-> levels waste resolution on a range the weights rarely occupy.
+> **H2.** NF4's advantage over FP4 increases with tail-heaviness.
 
-**H2 is rejected, with the sign reversed.** Against the true E2M1 codebook, NF4's relative
-advantage *decreases* monotonically in tail-heaviness: +12.7% at excess kurtosis 0.1 and
-+1.0% at kurtosis 164 on Student-t weights. The premise was wrong in its own terms — FP4
-is not a uniform grid but a floating-point format whose levels are geometrically spaced,
-so it already concentrates resolution near zero. NF4's levels are normal quantiles, which
-makes heavy tails the regime where its prior is *least* appropriate. An earlier version of
-this study confirmed H2, but only because it stood FP4 in as a uniform 15-level grid.
+An earlier implementation used a uniform grid for FP4. Its E2M1 levels are geometrically spaced. That distinction invalidated the original comparison. Both hypotheses await measurements with the corrected codebook.
 
 For every linear layer we compute (a) distribution statistics from FP16 weights —
 kurtosis, skewness, outlier ratio, block dynamic range, quantiles — and (b) ground-truth
@@ -176,25 +128,9 @@ Gemma layers answers the question that matters — does this transfer to a model
 not benchmarked? A random split over layers would leak badly, since layers within one
 model are strongly correlated. Every fit is reported against a mean-predictor baseline.
 
-### 4.2 Results
+### 4.2 Planned analysis
 
-`[TBD — from results/sensitivity_report.json]`
-
-| Format | Model | Held-out R² | MAE | Baseline MAE | Split |
-|---|---|---|---|---|---|
-| FP4 | Ridge | | | | leave-one-family-out |
-| FP4 | Random forest | | | | leave-one-family-out |
-| NF4 | Ridge | | | | leave-one-family-out |
-
-**NF4 advantage vs tail-heaviness.** Correlation between a layer's NF4 relative advantage
-and its block dynamic range: r = `[TBD]`.
-
-**Methodological negative result.** In validation on synthetic layers with known ground
-truth, ridge regression achieved held-out R² = 0.97 across families while a random forest
-achieved 0.07, despite both beating the mean baseline on MAE. Tree ensembles partition the
-training feature range and cannot extrapolate to a new family whose features fall outside
-it. For cross-model generalization claims, this argues for linear or explicitly
-extrapolating models, and against the tree-based defaults common in tabular prediction.
+Report held-out R², mean absolute error and baseline error for each format and model family. Estimate the association between block dynamic range and NF4's relative advantage over FP4. The pipeline writes these measurements to `results/sensitivity_report.json` when run.
 
 ### 4.3 Limitation: proxy vs end-task
 
@@ -220,18 +156,9 @@ protocol errors. Our implementation is in `eval/harness.py:validate_baseline`.
 
 ## 6. Threats to validity
 
-**Single GPU class.** All timing comes from one T4 (compute capability 7.5). INT8
-throughput in particular is architecture-dependent: bitsandbytes' LLM.int8() path on
-hardware without wide INT8 tensor cores behaves differently than on Ampere and later. Our
-INT8 speed results should not be read as general.
+**Hardware and scope.** The completed offline comparison covers Llama FP16 and NF4 on a single Colab T4. The separate L4 experiment measures Qwen streaming. Hardware, model family and serving engine all change between these experiments.
 
-**One quantization family.** bitsandbytes is round-to-nearest. GPTQ and AWQ use calibration
-data and may order configurations differently. The predictor is fit on RTN error and is not
-claimed to transfer to calibration-based methods.
-
-**Two families, one scale band.** Cross-family validation with two families is the weakest
-useful form of the generalization claim. Two points establish that transfer is possible,
-not the shape of the relationship.
+**Transfer.** Two model families provide a limited test of generalization. Calibration-based methods such as AWQ may produce different layer errors from the blockwise formats studied here.
 
 **Statistical power.** At n = 320 per variant, gaps below 0.111 accuracy are unresolvable.
 We report such comparisons as indistinguishable rather than as small effects.
@@ -240,26 +167,11 @@ We report such comparisons as indistinguishable rather than as small effects.
 
 ## 7. Reproducibility
 
-Every number is produced by a committed script; no result is transcribed by hand.
+Follow the [research workflow](../docs/research-workflow.md) to run the benchmark, evaluation and sensitivity stages. The [published results](../results/) include environment records for the completed experiments.
 
-```bash
-pip install -r requirements.txt
-python -m benchmarks.runner                 # benchmark_results.csv
-python -m eval.harness                      # quality_results.csv (+ baseline gate)
-python -m analysis.significance             # significance_tests.json
-python -m research.run_sensitivity          # layer_sensitivity.csv, sensitivity_report.json
-pytest                                      # 100 tests, no GPU required
-```
+## 8. Next steps
 
-Environment provenance (versions, driver, GPU, stack hash) is captured in
-`results/environment.json`. Analysis code is covered by tests that run on CPU in CI, so a
-broken analysis chain fails before a GPU run is spent.
-
-## 8. Conclusion and next steps
-
-Quantization damage at the layer level is partly predictable from weight distribution
-shape, using features that cost seconds and no GPU. The clearest next steps, in order of
-value:
+First evaluate the predictor on held-out model families. Further experiments could then address these questions.
 
 1. **Close the proxy gap.** Correlate per-layer reconstruction error with end-task
    degradation under selective per-layer precision — does protecting the top-k predicted

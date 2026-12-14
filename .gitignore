@@ -19,3 +19,12 @@ modelscope.txt
 !.env.example
 .coverage
 htmlcov/
+
+# Local handoffs and working copies of published runs
+/modelscope-closeout/
+/modelscope-evidence/
+/docs/_audit/
+.venv/
+.vercel/
+# The public video is hosted on Vercel. Keep the local export out of Git.
+/docs/demo/modelscope-demo.mp4

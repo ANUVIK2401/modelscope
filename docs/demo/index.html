@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModelScope · Single-GPU inference benchmarks by Anuvik Thota</title>
+  <meta name="description" content="Watch the 99-second demo and inspect the Qwen3 and Llama measurements behind the latency, memory and throughput trade-offs.">
+  <meta property="og:title" content="ModelScope · Anuvik Thota">
+  <meta property="og:description" content="How long until the first word? See how quantization and caching affect real GPU workloads.">
+  <meta property="og:image" content="/poster.jpg">
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; background: #faf9f5; color: #191914; font: 17px/1.5 system-ui,sans-serif }
+    main { width: min(94%, 1080px, 138vh); margin: auto; padding: 22px 0 48px }
+    header, footer, nav { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap }
+    h1 { font-size: 28px; letter-spacing: -.055em; margin: 0 }
+    header span { font-size: 15px; letter-spacing: 0; font-weight: 450; color: #56564c; margin-left: 10px }
+    a { color: #193cc4; text-underline-offset: 4px; font-weight: 600 }
+    nav, footer { font-size: 15px }
+    video { display: block; width: 100%; aspect-ratio: 16/9; background: #15130f; margin: 18px auto 28px }
+    h2 { font-size: clamp(25px, 4vw, 38px); line-height: 1.12; margin: 0; letter-spacing: -.045em }
+    p { max-width: 77ch; margin: 12px 0 22px }
+    section { display: grid; grid-template-columns: repeat(3,1fr); gap: 26px }
+    article, footer { border-top: 1px solid #c9c7bb; padding-top: 18px }
+    h3 { font-size: 20px; margin: 0; letter-spacing: -.025em }
+    article p { font-size: 16px; margin: 8px 0 14px }
+    footer { margin-top: 32px }
+    @media (max-width: 720px) {
+      main { width: 92% }
+      section { grid-template-columns: 1fr }
+      header span { display: block; margin: 0 }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>ModelScope <span>by Anuvik Thota</span></h1>
+      <nav aria-label="Project">
+        <a href="https://github.com/ANUVIK2401/modelscope">GitHub</a>
+        <a href="https://github.com/ANUVIK2401/modelscope/blob/main/docs/benchmark-reproduction.md">Reproduce the runs</a>
+      </nav>
+    </header>
+    <video controls playsinline preload="metadata" poster="poster.jpg" aria-label="ModelScope demo with on-screen captions">
+      <source src="modelscope-demo.mp4" type="video/mp4">
+      <a href="modelscope-demo.mp4">Open the video</a>
+    </video>
+    <h2>When does a smaller model answer faster?</h2>
+    <p>I built a Python benchmark that times streamed replies, tracks GPU memory and checks how many requests meet a deadline. I tested Qwen3-8B on a Cloud Run L4 and Llama 3.2 3B on a Colab T4.</p>
+    <section aria-label="Benchmark findings">
+      <article>
+        <h3>Short questions</h3>
+        <p>With 16 requests in flight, switching Qwen from BF16 to 4-bit AWQ raised the rate of replies starting within half a second from 3.55 to 7.74 per second.</p>
+        <a href="https://github.com/ANUVIK2401/modelscope/blob/main/results/l4-qwen-paired/REPORT.md">Compare precision</a>
+      </article>
+      <article>
+        <h3>Repeated context</h3>
+        <p>When requests reused the same opening text, a warm prefix cache cut the 95th percentile wait for the first token from 1,217 to 67 milliseconds.</p>
+        <a href="https://github.com/ANUVIK2401/modelscope/blob/main/results/l4-qwen-prefix/REPORT.md">Inspect caching</a>
+      </article>
+      <article>
+        <h3>Limited memory</h3>
+        <p>On the T4, Llama in NF4 used 49.5% less GPU memory after loading. FP16 generated more tokens per second at all four batch sizes.</p>
+        <a href="https://github.com/ANUVIK2401/modelscope/blob/main/results/t4-llama-baseline/REPORT.md">See the T4 results</a>
+      </article>
+    </section>
+    <footer>
+      <a href="https://github.com/ANUVIK2401">Anuvik Thota on GitHub</a>
+      <a href="modelscope-demo.mp4">Open MP4 · 1:39</a>
+    </footer>
+  </main>
+</body>
+</html>
